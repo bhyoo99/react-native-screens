@@ -9,6 +9,7 @@ import androidx.annotation.AttrRes
 import androidx.annotation.StyleRes
 import androidx.core.content.res.use
 import com.google.android.material.R
+import com.swmansion.rnscreens.core.common.text.FontDefaults
 import com.swmansion.rnscreens.core.utils.resolveColorAttr
 import com.swmansion.rnscreens.core.utils.resolveStyleResAttr
 import kotlin.LazyThreadSafetyMode.NONE
@@ -107,19 +108,17 @@ internal class TabsAppearanceDefaults(
         readStyleAttr(indicatorStyle, android.R.attr.height) { it.getDimensionPixelSize(0, 0) }
     }
 
-    val inactiveLabelTextSizePx: Float by lazy(NONE) { resolveLabelTextSizePx(R.attr.itemTextAppearanceInactive) }
+    val inactiveLabel: FontDefaults by lazy(NONE) { resolveLabelFont(R.attr.itemTextAppearanceInactive) }
 
-    val activeLabelTextSizePx: Float by lazy(NONE) { resolveLabelTextSizePx(R.attr.itemTextAppearanceActive) }
+    val activeLabel: FontDefaults by lazy(NONE) { resolveLabelFont(R.attr.itemTextAppearanceActive) }
 
     // The text appearance the bar style names for a label is the one NavigationBarView applies to it.
-    private fun resolveLabelTextSizePx(
+    private fun resolveLabelFont(
         @AttrRes textAppearanceAttr: Int,
-    ): Float {
+    ): FontDefaults {
         val appearanceRes = readStyleAttr(barStyle, textAppearanceAttr) { it.getResourceId(0, 0) }
         require(appearanceRes != 0) { "[RNScreens] Bottom navigation style defines no label text appearance." }
-        val textSizePx = readStyleAttr(appearanceRes, android.R.attr.textSize) { it.getDimension(0, 0f) }
-        require(textSizePx > 0f) { "[RNScreens] Tab bar label text appearance defines no text size." }
-        return textSizePx
+        return FontDefaults.resolveFromStyle(context, appearanceRes)
     }
 
     // BadgeDrawable.create resolves ?attr/badgeStyle through the bar's context, which layers the bar
