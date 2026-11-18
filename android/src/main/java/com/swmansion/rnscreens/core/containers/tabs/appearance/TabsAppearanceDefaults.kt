@@ -19,9 +19,9 @@ import kotlin.LazyThreadSafetyMode.NONE
  * instance per appearance pass and never keep it: it would miss theme and configuration changes.
  *
  * Values come from the bar style, read through a themed context, as the bar's own context holds a
- * one-time copy of the theme (MaterialThemeOverlay). Icon and label colors are the tokens of
- * https://m3.material.io/components/navigation-bar/specs, as the style's selector states do not map
- * onto the props.
+ * one-time copy of the theme (MaterialThemeOverlay). Icon and label colors are the tokens the
+ * Expressive style's selectors name (`m3expressive_bottom_nav_item_*_tint`), as the props override
+ * single states.
  */
 @SuppressLint("PrivateResource")
 internal class TabsAppearanceDefaults(
@@ -61,14 +61,14 @@ internal class TabsAppearanceDefaults(
     val normal: ItemStateAppearanceDefaults by lazy(NONE) {
         ItemStateAppearanceDefaults(
             iconColor = onSurfaceVariant,
-            titleFontColor = resolveColorAttr(context, R.attr.colorSecondary),
+            titleFontColor = onSurfaceVariant,
         )
     }
 
     val selected: ItemStateAppearanceDefaults by lazy(NONE) {
         ItemStateAppearanceDefaults(
             iconColor = resolveColorAttr(context, R.attr.colorOnSecondaryContainer),
-            titleFontColor = resolveColorAttr(context, R.attr.colorOnSurface),
+            titleFontColor = resolveColorAttr(context, R.attr.colorSecondary),
         )
     }
 
@@ -108,18 +108,62 @@ internal class TabsAppearanceDefaults(
         readStyleAttr(indicatorStyle, android.R.attr.height) { it.getDimensionPixelSize(0, 0) }
     }
 
-    val inactiveLabel: FontDefaults by lazy(NONE) { resolveLabelFont(R.attr.itemTextAppearanceInactive) }
+    val activeIndicatorExpandedPadding: TabsExpandedPaddingPx by lazy(NONE) { readExpandedPadding() }
 
-    val activeLabel: FontDefaults by lazy(NONE) { resolveLabelFont(R.attr.itemTextAppearanceActive) }
+    @get:StyleRes
+    private val inactiveLabelRes: Int by lazy(NONE) { readLabelAppearanceRes(R.attr.itemTextAppearanceInactive) }
 
-    // The text appearance the bar style names for a label is the one NavigationBarView applies to it.
-    private fun resolveLabelFont(
+    @get:StyleRes
+    private val activeLabelRes: Int by lazy(NONE) { readLabelAppearanceRes(R.attr.itemTextAppearanceActive) }
+
+    // The text appearances the bar style names for the labels of the top and start icon gravities.
+    val inactiveLabel: FontDefaults by lazy(NONE) { FontDefaults.resolveFromStyle(context, inactiveLabelRes) }
+    val activeLabel: FontDefaults by lazy(NONE) { FontDefaults.resolveFromStyle(context, activeLabelRes) }
+    val horizontalInactiveLabel: FontDefaults by lazy(NONE) {
+        val appearanceRes = readHorizontalLabelAppearanceRes(R.attr.horizontalItemTextAppearanceInactive, inactiveLabelRes)
+        FontDefaults.resolveFromStyle(context, appearanceRes)
+    }
+    val horizontalActiveLabel: FontDefaults by lazy(NONE) {
+        val appearanceRes = readHorizontalLabelAppearanceRes(R.attr.horizontalItemTextAppearanceActive, activeLabelRes)
+        FontDefaults.resolveFromStyle(context, appearanceRes)
+    }
+
+    // Read the way NavigationBarView's constructor reads the expanded pill's padding.
+    private fun readExpandedPadding(): TabsExpandedPaddingPx {
+        val defaultStartEndPx = context.resources.getDimensionPixelSize(R.dimen.m3_navigation_item_leading_trailing_space)
+        return TabsExpandedPaddingPx(
+            startPx =
+                readStyleAttr(indicatorStyle, R.attr.expandedActiveIndicatorPaddingStart) {
+                    it.getDimensionPixelOffset(0, defaultStartEndPx)
+                },
+            topPx = readStyleAttr(indicatorStyle, R.attr.expandedActiveIndicatorPaddingTop) { it.getDimensionPixelOffset(0, 0) },
+            endPx =
+                readStyleAttr(indicatorStyle, R.attr.expandedActiveIndicatorPaddingEnd) {
+                    it.getDimensionPixelOffset(0, defaultStartEndPx)
+                },
+            bottomPx = readStyleAttr(indicatorStyle, R.attr.expandedActiveIndicatorPaddingBottom) { it.getDimensionPixelOffset(0, 0) },
+        )
+    }
+
+    // The text appearance the bar style names for a label is the one NavigationBarView applies to it. The
+    // Expressive style's itemTextAppearanceActiveBoldEnabled (false) and labelFontScalingEnabled (true) are
+    // not read: setting the typeface and an sp size directly gives the same.
+    @StyleRes
+    private fun readLabelAppearanceRes(
         @AttrRes textAppearanceAttr: Int,
-    ): FontDefaults {
+    ): Int {
         val appearanceRes = readStyleAttr(barStyle, textAppearanceAttr) { it.getResourceId(0, 0) }
         require(appearanceRes != 0) { "[RNScreens] Bottom navigation style defines no label text appearance." }
-        return FontDefaults.resolveFromStyle(context, appearanceRes)
+        return appearanceRes
     }
+
+    // NavigationBarItemView.setHorizontalTextAppearance* falls back to the vertical appearance when
+    // the style names no horizontal one.
+    @StyleRes
+    private fun readHorizontalLabelAppearanceRes(
+        @AttrRes textAppearanceAttr: Int,
+        @StyleRes verticalAppearanceRes: Int,
+    ): Int = readStyleAttr(barStyle, textAppearanceAttr) { it.getResourceId(0, verticalAppearanceRes) }
 
     // BadgeDrawable.create resolves ?attr/badgeStyle through the bar's context, which layers the bar
     // style's materialThemeOverlay over the theme (MaterialThemeOverlay.wrap), so the overlay's value
