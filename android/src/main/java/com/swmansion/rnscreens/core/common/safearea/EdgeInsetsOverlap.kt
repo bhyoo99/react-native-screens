@@ -3,46 +3,58 @@ package com.swmansion.rnscreens.core.common.safearea
 import android.view.View
 
 /**
- * The part of these insets that overlaps [view], on each edge.
+ * Where the layout put a view in an ancestor: the distance from each edge of the ancestor to the
+ * same edge of the view.
+ */
+internal data class PositionInAncestor(
+    val fromLeft: Int,
+    val fromTop: Int,
+    val fromRight: Int,
+    val fromBottom: Int,
+)
+
+/**
+ * The position of this view in [ancestor].
  *
- * The position of [view] is the one the layout set, so a translation or a scroll offset does
- * not count.
+ * The position is the one the layout set, so a translation or a scroll offset does not count.
  *
- * @receiver insets measured from the edges of [ancestor]
- * @param view the view the insets are for
- * @param ancestor an ancestor of [view]; when it is not one, the insets are returned unchanged
- * @param appliedMargin the margin that the insets added to [view]; the position of [view] is
+ * @return null when [ancestor] is not an ancestor of this view
+ */
+internal fun View.positionIn(ancestor: View): PositionInAncestor? {
+    var fromLeft = 0
+    var fromTop = 0
+    var current = this
+    while (current !== ancestor) {
+        fromLeft += current.left
+        fromTop += current.top
+        current = current.parent as? View ?: return null
+    }
+    val fromRight = ancestor.width - fromLeft - width
+    val fromBottom = ancestor.height - fromTop - height
+
+    return PositionInAncestor(fromLeft, fromTop, fromRight, fromBottom)
+}
+
+/**
+ * The part of these insets that overlaps a view, on each edge.
+ *
+ * @receiver insets measured from the edges of an ancestor of the view
+ * @param position the position of the view in that ancestor
+ * @param appliedMargin the margin that the insets added to the view; the position of the view is
  * read without it
- * @return on each edge, the inset minus the distance from that edge of [ancestor] to the same
- * edge of [view], not less than 0 and not more than the inset
+ * @return on each edge, the inset minus the distance from that edge of the ancestor to the same
+ * edge of the view, not less than 0 and not more than the inset
  */
 internal fun EdgeInsets.overlapping(
-    view: View,
-    ancestor: View,
+    position: PositionInAncestor,
     appliedMargin: EdgeInsets = EdgeInsets.ZERO,
-): EdgeInsets {
-    val width = view.width + appliedMargin.left + appliedMargin.right
-    val height = view.height + appliedMargin.top + appliedMargin.bottom
-
-    // From an edge of the ancestor to the same edge of the view.
-    var leftDistance = -appliedMargin.left
-    var topDistance = -appliedMargin.top
-    var current = view
-    while (current !== ancestor) {
-        leftDistance += current.left
-        topDistance += current.top
-        current = current.parent as? View ?: return this
-    }
-    val rightDistance = ancestor.width - leftDistance - width
-    val bottomDistance = ancestor.height - topDistance - height
-
-    return EdgeInsets(
-        overlap(left, leftDistance),
-        overlap(top, topDistance),
-        overlap(right, rightDistance),
-        overlap(bottom, bottomDistance),
+): EdgeInsets =
+    EdgeInsets(
+        overlap(left, position.fromLeft - appliedMargin.left),
+        overlap(top, position.fromTop - appliedMargin.top),
+        overlap(right, position.fromRight - appliedMargin.right),
+        overlap(bottom, position.fromBottom - appliedMargin.bottom),
     )
-}
 
 private fun overlap(
     inset: Float,
