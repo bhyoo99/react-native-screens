@@ -9,7 +9,7 @@ internal data class SafeAreaGeometry(
     val windowSystemInsets: EdgeInsets,
     val appliedMargin: EdgeInsets,
     val positionInProvider: PositionInAncestor?,
-    val positionInFrame: PositionInAncestor?,
+    val positionInBoundary: PositionInAncestor?,
     val positionInRoot: PositionInAncestor?,
 ) {
     fun overlappingInterfaceInsets(): EdgeInsets =
@@ -18,9 +18,9 @@ internal data class SafeAreaGeometry(
     fun overlappingSystemInsets(): EdgeInsets {
         val insetsFromWindow =
             positionInRoot?.let { windowSystemInsets.overlapping(it, appliedMargin) } ?: windowSystemInsets
-        val positionInFrame = positionInFrame ?: return insetsFromWindow
+        val positionInBoundary = positionInBoundary ?: return insetsFromWindow
 
-        // The frame can end outside the window. Then the insets are measured from its edges.
-        return EdgeInsets.min(insetsFromWindow, windowSystemInsets.overlapping(positionInFrame, appliedMargin))
+        // The boundary can end outside the window. Then the insets are measured from its edges.
+        return EdgeInsets.min(insetsFromWindow, windowSystemInsets.overlapping(positionInBoundary, appliedMargin))
     }
 }

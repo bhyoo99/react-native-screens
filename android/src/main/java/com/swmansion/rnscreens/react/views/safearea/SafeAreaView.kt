@@ -19,7 +19,7 @@ import com.swmansion.rnscreens.core.common.safearea.EdgeInsets
 import com.swmansion.rnscreens.core.common.safearea.InsetType
 import com.swmansion.rnscreens.core.common.safearea.OnInterfaceInsetsChangeListener
 import com.swmansion.rnscreens.core.common.safearea.SafeAreaProvider
-import com.swmansion.rnscreens.core.common.safearea.WindowInsetsFrame
+import com.swmansion.rnscreens.core.common.safearea.WindowInsetsBoundary
 import com.swmansion.rnscreens.core.common.safearea.positionIn
 import com.swmansion.rnscreens.core.utils.pxToDp
 import java.lang.ref.WeakReference
@@ -34,7 +34,7 @@ class SafeAreaView(
     OnInterfaceInsetsChangeListener,
     SafeAreaProvider {
     private var provider = WeakReference<SafeAreaProvider>(null)
-    private var windowInsetsFrame = WeakReference<View>(null)
+    private var windowInsetsBoundary = WeakReference<View>(null)
     private val interfaceInsetsChangeListeners = mutableListOf<OnInterfaceInsetsChangeListener>()
 
     // Measured from the edges of the provider.
@@ -79,7 +79,7 @@ class SafeAreaView(
         // the prop setters cause no dispatch of the insets.
         requestApplyInsets()
 
-        windowInsetsFrame = WeakReference(findAncestorWindowInsetsFrame())
+        windowInsetsBoundary = WeakReference(findAncestorWindowInsetsBoundary())
 
         val newProvider = findAncestorProvider()
         if (newProvider == null) {
@@ -96,7 +96,7 @@ class SafeAreaView(
 
     override fun onDetachedFromWindow() {
         provider.get()?.removeOnInterfaceInsetsChangeListener(this)
-        windowInsetsFrame.clear()
+        windowInsetsBoundary.clear()
 
         viewTreeObserver.removeOnPreDrawListener(this)
         super.onDetachedFromWindow()
@@ -248,13 +248,13 @@ class SafeAreaView(
             windowSystemInsets,
             appliedMargin(),
             positionInProvider = (provider.get() as? View)?.let { positionIn(it) },
-            positionInFrame = windowInsetsFrame.get()?.let { positionIn(it) },
+            positionInBoundary = windowInsetsBoundary.get()?.let { positionIn(it) },
             positionInRoot = positionIn(rootView),
         )
 
-    private fun findAncestorWindowInsetsFrame(): View? {
+    private fun findAncestorWindowInsetsBoundary(): View? {
         var ancestor = parent
-        while (ancestor != null && ancestor !is WindowInsetsFrame) {
+        while (ancestor != null && ancestor !is WindowInsetsBoundary) {
             ancestor = ancestor.parent
         }
         return ancestor as? View
